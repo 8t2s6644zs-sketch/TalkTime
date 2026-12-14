@@ -357,6 +357,7 @@ em.up{color:#16a34a;font-style:normal;font-weight:800}em.dn{color:#dc2626;font-s
 .cal{display:grid;grid-template-columns:repeat(14,1fr);gap:4px}.cal i{font-style:normal;font-size:10px;text-align:center;border-radius:6px;padding:4px 0;color:var(--soft);background:var(--card)}.cal .l1{background:color-mix(in srgb,var(--ok) 25%,var(--bg))}.cal .l2{background:color-mix(in srgb,var(--ok) 55%,var(--bg));color:#fff}.cal .l3{background:var(--ok);color:#fff}
 .rec{display:grid;gap:8px}.recs>div{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;border:2px solid var(--line);border-radius:14px;padding:8px 10px}.recs .i{font-size:24px;text-align:center}.recs small{display:block;color:var(--soft);font-size:12px}
 @media (max-width:600px){.st-tiles{grid-template-columns:1fr 1fr}.wl>div{grid-template-columns:auto 1fr auto;grid-template-areas:"s w c" "s k d"}.wl .sbtn{grid-area:s}.wl b{grid-area:w}.wl .k{grid-area:k}.wl .c{grid-area:c}.wl .dt{grid-area:d}.cal{grid-template-columns:repeat(7,1fr)}.recs>div{grid-template-columns:30px 1fr}.recs .btn{grid-column:1/-1}}
+#vbadge{cursor:pointer;pointer-events:auto}#vbadge.warn{background:#c2410c;color:#fff}.incall #vbadge.warn{display:block!important}
 .msai{width:100%;display:flex;gap:12px;align-items:center;text-align:left;background:linear-gradient(135deg,var(--pcl),color-mix(in srgb,var(--sun) 25%,var(--bg)));border:2px solid var(--pc);border-radius:18px;padding:12px 14px;margin-bottom:4px;color:var(--ink)}.msai .mi{font-size:30px}.msai b{font-size:16px;display:block}.msai small{font-size:12px;color:var(--soft);line-height:1.45;display:block}.msai[aria-pressed=true]{box-shadow:0 0 0 3px color-mix(in srgb,var(--pc) 35%,transparent)}.msai:disabled{opacity:.6;border-style:dashed}
 .msh{font-size:14px;margin:14px 0 4px;color:var(--soft)}
 label.btn[for=restoreIn]{min-height:44px}
@@ -412,7 +413,7 @@ label.btn[for=restoreIn]{min-height:44px}
 <header class="top">
  <div class="brand">
   <div class="logo"><svg class="i"><use href="#i-phone"/></svg></div>
-  <div><h1>Talk Time</h1><small>매일 저녁 7:30 · 30분~1시간 루틴 · <span id="appVer" style="opacity:.8">v4.2.1 · 2026-12-15</span></small></div>
+  <div><h1>Talk Time</h1><small>매일 저녁 7:30 · 30분~1시간 루틴 · <span id="appVer" style="opacity:.8">v4.2.3 · 2026-12-15</span></small></div>
  </div>
  <div class="profiles" id="profiles" role="group" aria-label="프로필 선택"></div>
  <span id="sndSlot" aria-hidden="true"></span>
@@ -542,6 +543,8 @@ label.btn[for=restoreIn]{min-height:44px}
    <label for="oKey">OpenAI API 키 (대화 엔진 키와 같아요)</label>
    <input type="password" id="oKey" autocomplete="off" placeholder="sk-..."></div>
   <div id="bvBox"><label for="voiceSel">기기 음성 (영어)</label><select id="voiceSel"></select><p class="note" id="bvNote"></p></div>
+   <p class="note" id="ttsStatus"></p>
+   <div class="row" style="justify-content:flex-start"><button class="btn pri" id="diagVoice">🩺 OpenAI 음성 진단</button></div><p class="note" id="ttsDiag">버튼을 누르면 OpenAI 음성이 되는지 바로 확인하고, 안 되면 이유(HTTP 코드)를 보여 줘요.</p>
    <div class="row" style="justify-content:flex-start"><button class="btn" id="testVoice">목소리 테스트</button></div>
   </section>
   <section class="sset hide" data-s="stt">
@@ -3300,6 +3303,40 @@ $('#statModal').addEventListener('click',e=>{if(e.target.id==='statModal'){$('#s
 /* keep the two OpenAI key fields (AI engine tab, voice tab) in sync so a new key is never overwritten by the old one */
 $('#apiKey').addEventListener('input',()=>{if(curProv()==='openai')$('#oKey').value=$('#apiKey').value});
 $('#oKey').addEventListener('input',()=>{if(curProv()==='openai')$('#apiKey').value=$('#oKey').value});
+/* show why the device voice is used: in-call badge + settings voice tab */
+const _renderVoice=renderVoice;
+renderVoice=function(used){
+ _renderVoice(used);
+ const b=$('#vbadge');if(!b)return;
+ if(ttsFail){b.textContent='⚠ 기기 음성 · '+ttsFail.replace(/^OpenAI OpenAI/,'OpenAI');b.classList.add('warn');b.title='자연스러운 음성을 못 불러왔어요. 눌러서 설정 확인';}
+ else b.classList.remove('warn');
+ const st=$('#ttsStatus');if(st)st.innerHTML=ttsStatusHTML();
+};
+function ttsStatusHTML(){
+ const e=ttsEngine();
+ if(ttsFail){const m=ttsFail.match(/\d{3}/),c=m?m[0]:'';
+  const why=c==='401'?'키가 틀렸어요. 키를 다시 복사해 넣어 주세요.':c==='429'?'크레딧이 없거나 사용 한도를 넘었어요. OpenAI 사이트에서 이 키의 프로젝트에 크레딧·결제가 연결됐는지 확인해 주세요.':c==='403'?'이 키로는 음성 모델을 쓸 수 없어요. 프로젝트 권한을 확인해 주세요.':'인터넷 연결이나 키를 확인해 주세요.';
+  return `<b style="color:#c2410c">⚠ 최근 오류: ${esc(ttsFail)}</b><br>${why}`}
+ return e==='openai'?'✅ 지금 OpenAI 음성을 쓰고 있어요.':e==='claude'?'✅ 지금 Claude 음성을 쓰고 있어요.':'ℹ️ 지금 기기 음성을 쓰고 있어요. OpenAI 키를 넣고 "OpenAI 고품질 음성"을 고르면 자연스러워져요.';
+}
+$('#vbadge').addEventListener('click',()=>{openSettings();setTab('voice')});
+{const _o2=openSettings;openSettings=function(){_o2();$('#ttsStatus').innerHTML=ttsStatusHTML()}}
+/* one-tap OpenAI voice diagnosis: shows the exact HTTP status and error text */
+async function diagVoice(){
+ const out=$('#ttsDiag'),k=($('#oKey').value||$('#apiKey').value||key('openai')||'').trim();
+ if(!k){out.innerHTML='<b style="color:#c2410c">키가 비어 있어요.</b> 목소리 탭의 OpenAI API 키 칸에 키를 넣어 주세요.';return}
+ if(IN_ART){out.innerHTML='claude.ai 안에서는 외부 음성을 쓸 수 없어요. GitHub 주소로 연 앱에서 눌러 주세요.';return}
+ out.textContent='확인 중…';
+ try{
+  const res=await withTimeout(fetch('https://api.openai.com/v1/audio/speech',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+k},body:JSON.stringify({model:set.oTtsModel||'gpt-4o-mini-tts',voice:$('#oVoice').value||'marin',input:'Hi! This is Sunny. Can you hear me?',response_format:'mp3'})}),20000);
+  if(res.ok){const blob=await res.blob();const a=new Audio(URL.createObjectURL(blob));a.play().catch(()=>{});ttsFail='';renderVoice();
+   out.innerHTML=`<b style="color:#16a34a">✅ 정상 (HTTP 200)</b> 키와 음성이 잘 돼요. "저장하고 닫기"를 누른 뒤 통화를 다시 시작하세요.${set.tts==='browser'?'<br>⚠ 지금 목소리가 "기기 음성"으로 선택돼 있어요. 위에서 "OpenAI 고품질 음성"이나 "자동"을 골라 주세요.':''}`;return}
+  let msg='';try{const j=await res.json();msg=(j.error&&(j.error.message||j.error.code))||''}catch(e){}
+  const tip=res.status===401?'키가 틀렸거나 삭제된 키예요.':res.status===429?'크레딧이 없거나 한도 초과예요. platform.openai.com → Billing에서 크레딧을 확인하세요.':res.status===403?'이 키의 프로젝트에서 음성 모델 사용이 막혀 있어요 (Project → Limits/Models 확인).':res.status===404?'음성 모델을 찾을 수 없어요.':'';
+  out.innerHTML=`<b style="color:#c2410c">❌ HTTP ${res.status}</b> ${esc(tip)}<br><small>${esc(msg).slice(0,240)}</small>`;
+ }catch(e){out.innerHTML=`<b style="color:#c2410c">❌ 연결 실패</b> 인터넷 연결을 확인하세요. <small>${esc(e&&e.message||'')}</small>`}
+}
+$('#diagVoice').addEventListener('click',diagVoice);
 /* ================= claude.ai capabilities ================= */
 if(IN_ART){
  window.claude.use('dictation').then(d=>{CAP.dictation=d;if(d)wireDictation(d);renderControls()}).catch(()=>{});
