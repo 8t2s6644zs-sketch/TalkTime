@@ -412,7 +412,7 @@ label.btn[for=restoreIn]{min-height:44px}
 <header class="top">
  <div class="brand">
   <div class="logo"><svg class="i"><use href="#i-phone"/></svg></div>
-  <div><h1>Talk Time</h1><small>매일 저녁 7:30 · 30분~1시간 루틴 · <span id="appVer" style="opacity:.8">v4.2 · 2026-12-15</span></small></div>
+  <div><h1>Talk Time</h1><small>매일 저녁 7:30 · 30분~1시간 루틴 · <span id="appVer" style="opacity:.8">v4.2.1 · 2026-12-15</span></small></div>
  </div>
  <div class="profiles" id="profiles" role="group" aria-label="프로필 선택"></div>
  <span id="sndSlot" aria-hidden="true"></span>
@@ -3297,6 +3297,9 @@ $('#statModal').addEventListener('click',e=>{if(e.target.id==='statModal'){$('#s
  const s=e.target.closest('[data-sayw]');if(s){speak(s.dataset.sayw,{replay:true,slow:true,caption:false});return}
  const g=e.target.closest('[data-go]');if(g){$('#statModal').classList.remove('open');const k=g.dataset.go;if(k==='shadow'||k==='pick'||k==='spell'||k==='build'){openGames();startGame(k)}else if(k==='mission'){openMissions()}else if(k==='lt')openLevelTest();return}
  const sp=e.target.closest('[data-sp]');if(sp){$('#statModal').dataset.sp=sp.dataset.sp;renderStats()}});
+/* keep the two OpenAI key fields (AI engine tab, voice tab) in sync so a new key is never overwritten by the old one */
+$('#apiKey').addEventListener('input',()=>{if(curProv()==='openai')$('#oKey').value=$('#apiKey').value});
+$('#oKey').addEventListener('input',()=>{if(curProv()==='openai')$('#apiKey').value=$('#oKey').value});
 /* ================= claude.ai capabilities ================= */
 if(IN_ART){
  window.claude.use('dictation').then(d=>{CAP.dictation=d;if(d)wireDictation(d);renderControls()}).catch(()=>{});
