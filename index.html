@@ -235,8 +235,8 @@ body.incall .hint{max-width:100%}
  .verm{display:inline}
  .pre h2{font-size:22px}
  .chips::-webkit-scrollbar{display:none}
- .chips button{flex:none;min-height:34px;padding:0 11px;font-size:13px}
- .chips{max-height:min(118px,16dvh);overflow-y:auto;align-content:flex-start}
+ .chips button{flex:none;min-height:40px;padding:0 13px;font-size:14px;white-space:nowrap}
+ .chips{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;flex:none;padding:2px 24px 4px 0;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,#000 88%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)}
  .vwarn{top:44px}.vwarn b{display:inline}
  .prerow{gap:6px 12px}
  .lvdesc{display:none}
@@ -358,6 +358,8 @@ em.up{color:#16a34a;font-style:normal;font-weight:800}em.dn{color:#dc2626;font-s
 .rec{display:grid;gap:8px}.recs>div{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;border:2px solid var(--line);border-radius:14px;padding:8px 10px}.recs .i{font-size:24px;text-align:center}.recs small{display:block;color:var(--soft);font-size:12px}
 @media (max-width:600px){.st-tiles{grid-template-columns:1fr 1fr}.wl>div{grid-template-columns:auto 1fr auto;grid-template-areas:"s w c" "s k d"}.wl .sbtn{grid-area:s}.wl b{grid-area:w}.wl .k{grid-area:k}.wl .c{grid-area:c}.wl .dt{grid-area:d}.cal{grid-template-columns:repeat(7,1fr)}.recs>div{grid-template-columns:30px 1fr}.recs .btn{grid-column:1/-1}}
 #vbadge{cursor:pointer;pointer-events:auto}#vbadge.warn{background:#c2410c;color:#fff}.incall #vbadge.warn{display:block!important}
+.tminfo{left:12px;bottom:6px;font-size:11px;font-weight:700;color:var(--soft);background:color-mix(in srgb,var(--bg) 75%,transparent);padding:2px 8px;border-radius:999px;z-index:4}.stage:not(.incall) .tminfo{display:none}
+@media (max-width:980px){body.incall .hintrow{flex-direction:column;flex-wrap:nowrap;overflow-x:hidden;overflow-y:auto;max-height:26dvh;gap:6px}body.incall .hint{max-width:100%;width:100%}.hint .say{flex:1 1 auto}.hint .say b{font-size:16px}.hint .say span{font-size:13px;display:block}.hint .put{white-space:nowrap;padding:0 14px}}
 .msai{width:100%;display:flex;gap:12px;align-items:center;text-align:left;background:linear-gradient(135deg,var(--pcl),color-mix(in srgb,var(--sun) 25%,var(--bg)));border:2px solid var(--pc);border-radius:18px;padding:12px 14px;margin-bottom:4px;color:var(--ink)}.msai .mi{font-size:30px}.msai b{font-size:16px;display:block}.msai small{font-size:12px;color:var(--soft);line-height:1.45;display:block}.msai[aria-pressed=true]{box-shadow:0 0 0 3px color-mix(in srgb,var(--pc) 35%,transparent)}.msai:disabled{opacity:.6;border-style:dashed}
 .msh{font-size:14px;margin:14px 0 4px;color:var(--soft)}
 label.btn[for=restoreIn]{min-height:44px}
@@ -390,6 +392,25 @@ label.btn[for=restoreIn]{min-height:44px}
 .toast.show{transform:translate(-50%,0)}
 .hide{display:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* v4.3.0: no tutor drawing, calm compact layout */
+.scene .avatar{display:none!important}
+.ebtns{display:inline-flex;gap:6px;flex:none;white-space:nowrap}
+.eod .ee{min-width:0}
+body:not(.incall) .scene{flex:0 0 54px!important;min-height:54px!important;max-height:54px!important}
+body:not(.incall) .stage{flex:1 1 auto}
+body:not(.incall) .pre{flex:1 1 auto;margin-top:0!important;overflow-y:auto;align-content:center}
+.pre>*{flex:none;min-height:min-content}
+.pre .hd{align-items:center}
+.stage{background:var(--bg2,#f4f2ee)}
+body.incall .scene{min-height:0}
+@media (max-width:980px){
+ body.incall .stage{flex:0 0 clamp(165px,25dvh,230px)!important}
+ .rtag{display:none}
+ .eod{flex-wrap:nowrap}.eod .ehl,.eod .ek,.eod .et,.eod .eok{display:none}
+ .eod .ee{flex:1 1 auto;font-size:16px;line-height:1.2}
+ .eod .sbtn{padding:4px 10px;min-height:34px}
+ .pre{gap:9px}
+}
 </style>
 </head>
 <body data-p="lillian">
@@ -413,7 +434,7 @@ label.btn[for=restoreIn]{min-height:44px}
 <header class="top">
  <div class="brand">
   <div class="logo"><svg class="i"><use href="#i-phone"/></svg></div>
-  <div><h1>Talk Time</h1><small>매일 저녁 7:30 · 30분~1시간 루틴 · <span id="appVer" style="opacity:.8">v4.2.3 · 2026-12-15</span></small></div>
+  <div><h1>Talk Time</h1><small>매일 저녁 7:30 · 30분~1시간 루틴 · <span id="appVer" style="opacity:.8">v4.3.0 · 2026-12-15</span></small></div>
  </div>
  <div class="profiles" id="profiles" role="group" aria-label="프로필 선택"></div>
  <span id="sndSlot" aria-hidden="true"></span>
@@ -434,6 +455,7 @@ label.btn[for=restoreIn]{min-height:44px}
    <div class="ovl vwarn hide" id="vwarn"><div id="vwarnTxt"></div><button class="x" id="vwarnX" aria-label="닫기">×</button></div>
    <div class="ovl tippop" id="tipPop"></div>
    <div class="ovl cap" id="cap"></div>
+   <div class="ovl tminfo hide" id="tmInfo"></div>
    <div class="ovl kocard hide" id="koCard" role="status" aria-live="polite"></div>
    <div class="pre" id="pre">
     <div class="hd"><h2 id="preTitle">Hi, Lillian!</h2><p id="preSub">오늘 이야기할 주제를 골라요.</p><span class="rtag" id="routineTag"></span><small class="verm" id="appVer2"></small></div>
@@ -976,7 +998,7 @@ const PROV={
   let last;
   for(const m of list){
    const res=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key('openai')},
-    body:JSON.stringify({model:m,messages:[{role:'system',content:sys},...trimmed(msgs)],response_format:{type:'json_object'}})});
+    body:JSON.stringify({...(/^gpt-6/.test(m)?{reasoning_effort:'low'}:{}),model:m,messages:[{role:'system',content:sys},...trimmed(msgs)],response_format:{type:'json_object'}})});
    if(res.ok){if(!set.models.openai&&set.oaiOk!==m){set.oaiOk=m;saveSet()}const j=await res.json();return j.choices[0].message.content}
    last=res.status;if(![400,404].includes(res.status))break;
   }
@@ -987,7 +1009,7 @@ const PROV={
   let last;
   for(const m of list){
    const res=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key('openai')},
-    body:JSON.stringify({model:m,stream:true,messages:[{role:'system',content:sys},...trimmed(msgs)],response_format:{type:'json_object'}})});
+    body:JSON.stringify({...(/^gpt-6/.test(m)?{reasoning_effort:'none'}:{}),model:m,stream:true,messages:[{role:'system',content:sys},...trimmed(msgs)],response_format:{type:'json_object'}})});
    if(!res.ok){last=res.status;if(![400,404].includes(res.status))break;continue}
    if(!set.models.openai&&set.oaiOk!==m){set.oaiOk=m;saveSet()}
    if(!res.body||!res.body.getReader){const t=await res.text();let full='';for(const line of t.split('\n')){const d=line.replace(/^data:\s*/,'').trim();if(!d||d==='[DONE]')continue;try{const c=JSON.parse(d).choices[0].delta.content;if(c){full+=c}}catch(e){}}onDelta(full);return full}
@@ -1675,7 +1697,7 @@ function eodOf(p,d=new Date()){
 const normT=s=>String(s||'').toLowerCase().replace(/[’`]/g,"'").replace(/[^a-z' ]+/g,' ').replace(/\s+/g,' ').trim();
 function renderEod(){
  const e=eodOf(S.profile),st=getStats(S.profile),done=(st.q&&st.q.day===dayKey()&&st.q.eod);
- $('#eodBox').innerHTML=`<span class="eh">💡 오늘의 표현</span><b class="ee">${esc(e.en)}</b><span class="ek">${esc(e.ko)}</span><button class="sbtn" id="eodSay"><svg class="i"><use href="#i-vol"/></svg>듣기</button>${done?'<span class="eok">✅ 사용 완료</span>':'<span class="et">7:30 통화에서 써 보면 +15 XP</span>'}`;
+ $('#eodBox').innerHTML=`<span class="eh">💡<span class="ehl"> 오늘의 표현</span></span><b class="ee">${esc(e.en)}</b><span class="ek">${esc(e.ko)}</span><span class="ebtns"><button class="sbtn" id="eodSay"><svg class="i"><use href="#i-vol"/></svg>듣기</button><button class="sbtn" id="eodSlow" title="천천히">🐢</button></span>${done?'<span class="eok">✅ 사용 완료</span>':'<span class="et">7:30 통화에서 써 보면 +15 XP</span>'}`;
 }
 function wkKey(d=new Date()){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return dayKey(x)}
 function addXP(p,n,st){
@@ -1796,7 +1818,7 @@ function gameCard(){
  }
  $('#gSay').onclick=()=>say(GM.kind==='build'?GM.items[GM.i]:GM.items[GM.i].w);
 }
-function say(t){try{speak(t,{replay:true,slow:true,caption:false})}catch(e){}}
+function say(t){try{speak(t,{replay:true,slow:!/\s/.test(String(t).trim()),caption:false})}catch(e){}}
 function gameNext(ok,w,sent){
  if(ok){GM.ok++;GM.combo++;GM.best=Math.max(GM.best,GM.combo)}else GM.combo=0;
  if(!sent){const mem=getMem(GM.p);if(mem.words[w]){bumpWord(mem,w,ok,Date.now(),'test');putMem(GM.p,mem)}}
@@ -2433,6 +2455,23 @@ renderProfile=function(){
  b.setAttribute('aria-pressed',String(S.topicId==='interest'));
  const ref=$('#tp-free');ref?ref.before(b):$('#topics').prepend(b);
 };
+
+/* 11) speed: if the OpenAI voice fails with a network error, stop retrying it for 5 minutes (each retry was adding seconds before the device voice spoke) */
+let ttsDownUntil=0;
+const _oaiTTS2=oaiTTS;
+oaiTTS=async function(text,rate,slow){
+ if(Date.now()<ttsDownUntil)throw new Error('OpenAI 음성 연결 안 됨 (잠시 기기 음성)');
+ try{return await withTimeout(_oaiTTS2(text,rate,slow),9000)}
+ catch(e){if(!/ \d{3}$/.test(e.message||''))ttsDownUntil=Date.now()+5*60000;throw e}
+};
+/* 12) per-turn timing so slow steps are visible: 인식 · 답변 · 목소리 */
+const TM={};
+const _transcribe=transcribe;
+transcribe=async function(blob,lang){const t0=performance.now();try{return await _transcribe(blob,lang)}finally{TM.stt=(performance.now()-t0)/1000}};
+const _handleUser4=handleUser;
+handleUser=async function(text,conf){TM.t0=performance.now();TM.first=0;return _handleUser4(text,conf)};
+const _setStatusT=setStatus;setStatus=function(kind,extra){if(kind==='speak'){try{markFirstSound()}catch(e){}}return _setStatusT(kind,extra)};
+function markFirstSound(){if(TM.t0&&!TM.first){TM.first=(performance.now()-TM.t0)/1000;const el=$('#tmInfo');if(el){el.textContent=`⏱ ${TM.stt?'인식 '+TM.stt.toFixed(1)+'초 · ':''}답변 시작까지 ${TM.first.toFixed(1)}초`;el.classList.remove('hide')}TM.stt=0}}
 
 /* ================= v4.1: in-depth learning report (modeled on 말해보카's 학습 기록) ================= */
 function wordState(e){
@@ -3262,7 +3301,7 @@ window.addEventListener('beforeunload',()=>{if(S.inCall&&sess&&sess.userTurns>0)
 
 $('#gameBtn').addEventListener('click',openGames);
 $('#progBox').addEventListener('click',e=>{if(e.target.closest('#progGame'))openGames()});
-$('#pre').addEventListener('click',e=>{if(e.target.closest('#eodSay'))say(eodOf(S.profile).en)});
+$('#pre').addEventListener('click',e=>{const t=eodOf(S.profile).en;if(e.target.closest('#eodSay'))speak(t,{replay:true,caption:false});else if(e.target.closest('#eodSlow'))speak(t,{replay:true,slow:true,caption:false})});
 $('#gmClose').addEventListener('click',()=>{if(SH){clearInterval(SH.tm);SH=null}$('#gameModal').classList.remove('open');GM=null;stopSpeech();renderProgress()});
 $('#gameModal').addEventListener('click',e=>{if(e.target.id==='gameModal'){$('#gameModal').classList.remove('open');GM=null;stopSpeech();renderProgress();return}
  const g=e.target.closest('[data-g]');if(g){if(g.dataset.g==='mission'){$('#gameModal').classList.remove('open');openMissions();return}getCtx();startGame(g.dataset.g);return}
@@ -3336,7 +3375,39 @@ async function diagVoice(){
   out.innerHTML=`<b style="color:#c2410c">❌ HTTP ${res.status}</b> ${esc(tip)}<br><small>${esc(msg).slice(0,240)}</small>`;
  }catch(e){out.innerHTML=`<b style="color:#c2410c">❌ 연결 실패</b> 인터넷 연결을 확인하세요. <small>${esc(e&&e.message||'')}</small>`}
 }
-$('#diagVoice').addEventListener('click',diagVoice);
+$('#diagVoice').addEventListener('click',()=>diagVoice());
+/* keys: strip spaces, line breaks, smart quotes and other invisible / non-ASCII characters that make Safari fail with "Load failed" */
+const cleanKey=k=>String(k||'').replace(/[^\x21-\x7E]/g,'').replace(/^["'`]+|["'`]+$/g,'');
+for(const p of Object.keys(set.keys||{})){const c=cleanKey(set.keys[p]);if(c!==set.keys[p]){set.keys[p]=c;saveSet()}}
+$('#setModal').addEventListener('click',e=>{if(e.target.closest('#setClose')){for(const id of ['#apiKey','#oKey']){const el=$(id);if(el)el.value=cleanKey(el.value)}}},true);
+diagVoice=async function(){
+ const out=$('#ttsDiag'),raw=($('#oKey').value||$('#apiKey').value||key('openai')||''),k=cleanKey(raw);
+ const fixed=raw.trim()!==k;
+ if(!k){out.innerHTML='<b style="color:#c2410c">키가 비어 있어요.</b> 목소리 탭의 OpenAI API 키 칸에 키를 넣어 주세요.';return}
+ if(!/^sk-/.test(k)){out.innerHTML=`<b style="color:#c2410c">키 모양이 이상해요.</b> OpenAI 키는 sk- 로 시작해요. 지금 키는 "${esc(k.slice(0,6))}…"로 시작해요.`;return}
+ $('#oKey').value=k;if(curProv()==='openai')$('#apiKey').value=k;
+ out.textContent='1/2 OpenAI 서버 연결 확인 중…';
+ const H={Authorization:'Bearer '+k};let step1='';
+ try{const r=await withTimeout(fetch('https://api.openai.com/v1/models',{headers:H}),15000);step1='HTTP '+r.status;
+  if(r.status===401){out.innerHTML='<b style="color:#c2410c">❌ HTTP 401</b> 키가 틀렸거나 삭제된 키예요. platform.openai.com에서 새 키를 복사해 다시 붙여 넣어 주세요.';return}
+ }catch(e){
+  out.innerHTML=`<b style="color:#c2410c">❌ OpenAI 서버에 연결 자체가 안 돼요 (${esc(e&&e.message||'Load failed')}).</b><br>키 문제가 아니라 이 기기·브라우저가 api.openai.com 연결을 막고 있어요. 확인해 볼 것:<br>① 카카오톡·네이버 등 앱 안 브라우저가 아닌 <b>사파리</b>로 열기<br>② 사파리 콘텐츠 차단기(광고 차단 앱) 끄기: 주소창 "가가" → 콘텐츠 차단기 끄기<br>③ 설정 → 스크린 타임 → 콘텐츠 및 개인정보 보호 제한 → 웹 콘텐츠가 "제한 없음"인지<br>④ VPN·회사/학교 와이파이라면 LTE로 바꿔 보기<br>⑤ iCloud 비공개 릴레이를 잠깐 끄기`;return}
+ out.textContent='2/2 음성 만들기 확인 중…';
+ try{
+  const res=await withTimeout(fetch('https://api.openai.com/v1/audio/speech',{method:'POST',headers:{'Content-Type':'application/json',...H},body:JSON.stringify({model:set.oTtsModel||'gpt-4o-mini-tts',voice:$('#oVoice').value||'marin',input:'Hi! This is Sunny. Can you hear me?',response_format:'mp3'})}),20000);
+  if(res.ok){const blob=await res.blob();const a=new Audio(URL.createObjectURL(blob));a.play().catch(()=>{});ttsFail='';set.keys.openai=k;saveSet();renderVoice();
+   out.innerHTML=`<b style="color:#16a34a">✅ 정상 (HTTP 200)</b> 음성이 잘 돼요.${fixed?' 키에 섞여 있던 공백·보이지 않는 문자를 지웠어요.':''} "저장하고 닫기" 후 통화를 다시 시작하세요.${set.tts==='browser'?'<br>⚠ 목소리가 "기기 음성"으로 선택돼 있어요. "OpenAI 고품질 음성"을 골라 주세요.':''}`;return}
+  let msg='';try{const j=await res.json();msg=(j.error&&(j.error.message||j.error.code))||''}catch(e){}
+  const tip=res.status===429?'크레딧이 없거나 한도 초과예요. platform.openai.com → Billing 확인.':res.status===403?'이 키의 프로젝트에서 음성 모델이 막혀 있어요 (Project → Limits 확인).':'';
+  out.innerHTML=`<b style="color:#c2410c">❌ 음성 HTTP ${res.status}</b> (서버 연결은 ${esc(step1)}) ${esc(tip)}<br><small>${esc(msg).slice(0,240)}</small>`;
+ }catch(e){out.innerHTML=`<b style="color:#c2410c">❌ 서버 연결은 되는데 음성 요청만 실패해요 (${esc(e&&e.message||'')}).</b> 잠시 뒤 다시 눌러 보고, 계속되면 이 문구를 알려 주세요.`}
+};
+/* learner settings apply the moment they change (no need to press save) */
+$('#learnerSet').addEventListener('change',()=>{readLearnerSet();renderProfile()});
+$('#setModal').addEventListener('click',e=>{if(e.target.id==='setModal'){readLearnerSet();renderProfile()}},true);
+/* v4.3.0: device (browser) voices on iOS sound much slower than the number says. Soften the rate so 0.8 is not a crawl. */
+const bRate=r=>Math.max(.8,Math.min(1.15,1+((+r||1)-1)*.45));
+const _browserSpeak=browserSpeak;browserSpeak=function(t,r,b,f){return _browserSpeak(t,bRate(r),b,f)};
 /* ================= claude.ai capabilities ================= */
 if(IN_ART){
  window.claude.use('dictation').then(d=>{CAP.dictation=d;if(d)wireDictation(d);renderControls()}).catch(()=>{});
