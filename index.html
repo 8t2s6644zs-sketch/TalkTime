@@ -434,7 +434,7 @@ body.incall .scene{min-height:0}
 <header class="top">
  <div class="brand">
   <div class="logo"><svg class="i"><use href="#i-phone"/></svg></div>
-  <div><h1>Talk Time</h1><small>매일 저녁 7:30 · 30분~1시간 루틴 · <span id="appVer" style="opacity:.8">v4.3.0 · 2026-12-15</span></small></div>
+  <div><h1>Talk Time</h1><small>매일 저녁 7:30 · 30분~1시간 루틴 · <span id="appVer" style="opacity:.8">v4.3.3 · 2026-12-15</span></small></div>
  </div>
  <div class="profiles" id="profiles" role="group" aria-label="프로필 선택"></div>
  <span id="sndSlot" aria-hidden="true"></span>
@@ -545,8 +545,16 @@ body.incall .scene{min-height:0}
   <div id="keyBox">
    <label for="apiKey" id="keyLbl">API 키</label>
    <input type="password" id="apiKey" autocomplete="off" placeholder="sk-...">
-   <label for="apiModel">모델 이름 (비워두면 자동)</label>
-   <input type="text" id="apiModel" autocomplete="off">
+   <label for="apiModelSel">대화 모델 <small style="color:var(--soft)">(빠를수록 대답이 빨리 나와요)</small></label>
+   <select id="apiModelSel" style="width:100%;min-height:40px;border-radius:12px;padding:6px 10px;font-size:15px;margin-bottom:6px">
+    <option value="">⚡ 자동 (추천 · 빠른 모델부터)</option>
+    <option value="gpt-5.4-mini">🚀 GPT-5.4 mini · 가장 빠름</option>
+    <option value="gpt-6-luna">⚡ GPT-6 Luna · 빠름 + 똑똑함</option>
+    <option value="gpt-6.1-terra">⚖️ GPT-6.1 Terra · 균형</option>
+    <option value="gpt-6.2-sol">🧠 GPT-6.2 Sol · 더 똑똑함 (조금 느림)</option>
+    <option value="custom">✏️ 직접 입력</option>
+   </select>
+   <input type="text" id="apiModel" autocomplete="off" placeholder="모델 이름 직접 입력">
    <p class="note">키는 이 브라우저의 localStorage에만 저장되고, 선택한 AI 회사 서버로만 전송돼요. claude.ai 안에서는 외부 API 호출이 막혀 있어요.</p>
   </div>
   </section>
@@ -959,7 +967,7 @@ function builtinReply(sess,text,ctx){
 }
 
 /* ================= LLM ================= */
-const OAI_CHAIN=['gpt-6-luna','gpt-4.1-mini','gpt-4o-mini'];
+const OAI_CHAIN=['gpt-6-luna','gpt-5.4-mini','gpt-4.1-mini','gpt-4o-mini'];
 const DEF_MODEL={openai:'gpt-6-luna',anthropic:'claude-haiku-5-5',gemini:'gemini-2.5-flash'};
 function sysPrompt(sess){
  const p=PROFILES[sess.profile],t=sess.topic,kind=p.kind,lv=level(),L=LV[kind][lv-1];
@@ -968,7 +976,7 @@ function sysPrompt(sess){
  return `You are ${p.tutor}, a warm, lively native American English tutor on a live video call with ${who}. ${p.guide}
 Learner level ${lv}/5: ${L[2]}
 Topic: ${t.free?'free conversation: let the learner choose what to talk about and follow their interests':t.title}.${t.news?` Background (real recent news or trend; mention these facts naturally, keep it light and age-appropriate): ${t.news}`:''}${t.role?` Role-play: you play ${t.role}. Stay in that role naturally, but stay supportive like a coach.`:''} Useful expressions: ${t.expr.join(' | ')}.${lessonExtra(sess)}
-TOPIC CHANGES: the topic is only a starting point. If the learner brings up something else, happily follow their new subject and keep chatting about it; never force them back to the original topic.
+TOPIC CHANGES: the topic is only a starting point. If the learner brings up something else, happily follow their new subject and keep chatting about it; never force them back to the original topic. Always continue from the LATEST turns of the conversation: never restart the call, never greet again, and never go back to a question you already asked earlier.
 HOW TO TALK (like a real, fun person on a call, NOT a teacher reading a script):
 - React to exactly what the learner said, using their words, with real feeling ("No way!", "Haha, really?", "Ooh, yum!", "Oh wow!", "Yeah!", "Hmm, let me think..."). Then ask ONE short follow-up or new question.
 - Be warm, relaxed and a little playful. Mix in light humor often: silly exaggeration, a tiny joke about yourself, a playful guess ("Let me guess... you ate ten pizzas?"), funny sounds or comparisons. ${kind==='kid'?'Kid-friendly, giggly humor (animals, food, silly what-ifs). You feel like a fun big sister, not a teacher.':'Friendly, light adult humor (self-deprecating, everyday situations). You feel like a friendly coworker or neighbor, never a formal instructor.'}
@@ -985,7 +993,7 @@ Respond with ONLY a JSON object:
 {"reply":"what you say","tip":null or {"original":"learner's sentence","better":"natural/correct sentence","focus":"the short key phrase to practice","why_ko":"짧고 다정한 한국어 설명"},"pron":null or {"word":"intended word","heard_as":"what the transcript shows","tip_ko":"짧은 한국어 발음 팁"},"hints":[{"en":"I like ___ because ___.","ko":"___가 좋아요, 왜냐하면 ___"}],"keywords":["useful words/expressions from this turn"]}`;
 }
 function merged(msgs){const o=[];for(const m of msgs){const l=o[o.length-1];if(l&&l.role===m.role)l.content+='\n'+m.content;else o.push({...m})}return o}
-function trimmed(msgs){const m=merged(msgs);return m.length>24?[m[0],...m.slice(-22).filter((x,i,a)=>!(i===0&&x.role==='assistant'))]:m}
+function trimmed(msgs){const m=merged(msgs);if(m.length<=30)return m;const old=m.slice(1,-26).filter(x=>x.role==='assistant').map(x=>{const t=String(x.content).replace(/[\s\S]*?"reply"\s*:\s*"/,'').split('"')[0];return t.slice(0,90)}).slice(-8);let r=m.slice(-26);if(r[0].role==='assistant')r=r.slice(1);return [{role:'user',content:'(Context: this call has been going for a while. Earlier you already talked about: '+old.join(' | ')+'. Do NOT go back to those earlier questions or restart; continue naturally from the latest turns below.)'},{role:'assistant',content:'OK, I will continue from where we are now.'},...r]}
 async function withTimeout(p,ms){let id;const t=new Promise((_,rej)=>id=setTimeout(()=>rej(new Error('timeout')),ms));try{return await Promise.race([p,t])}finally{clearTimeout(id)}}
 const PROV={
  async claude(sys,msgs){
@@ -994,18 +1002,18 @@ const PROV={
   const r=await s(m,{modelTier:'quick',cache:false});return r.text;
  },
  async openai(sys,msgs){
-  const list=set.models.openai?[set.models.openai]:(set.oaiOk?[set.oaiOk,...OAI_CHAIN.filter(m=>m!==set.oaiOk)]:OAI_CHAIN);
+  const list=set.models.openai?[set.models.openai,...OAI_CHAIN.filter(m=>m!==set.models.openai)]:(set.oaiOk?[set.oaiOk,...OAI_CHAIN.filter(m=>m!==set.oaiOk)]:OAI_CHAIN);
   let last;
   for(const m of list){
    const res=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key('openai')},
-    body:JSON.stringify({...(/^gpt-6/.test(m)?{reasoning_effort:'low'}:{}),model:m,messages:[{role:'system',content:sys},...trimmed(msgs)],response_format:{type:'json_object'}})});
+    body:JSON.stringify({...(/^gpt-6/.test(m)?{reasoning_effort:(typeof S!=='undefined'&&S.fastLLM)?'none':'low'}:{}),model:m,messages:[{role:'system',content:sys},...trimmed(msgs)],response_format:{type:'json_object'}})});
    if(res.ok){if(!set.models.openai&&set.oaiOk!==m){set.oaiOk=m;saveSet()}const j=await res.json();return j.choices[0].message.content}
    last=res.status;if(![400,404].includes(res.status))break;
   }
   throw new Error('OpenAI '+last);
  },
  async openaiStream(sys,msgs,onDelta){
-  const list=set.models.openai?[set.models.openai]:(set.oaiOk?[set.oaiOk,...OAI_CHAIN.filter(m=>m!==set.oaiOk)]:OAI_CHAIN);
+  const list=set.models.openai?[set.models.openai,...OAI_CHAIN.filter(m=>m!==set.models.openai)]:(set.oaiOk?[set.oaiOk,...OAI_CHAIN.filter(m=>m!==set.oaiOk)]:OAI_CHAIN);
   let last;
   for(const m of list){
    const res=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key('openai')},
@@ -1548,7 +1556,7 @@ function lessonExtra(sess){
 function addLessonCard(t){
  const c=document.createElement('div');c.className='tip kw';
  c.innerHTML=`<small>오늘의 수업 · ${esc(MODE_KO[t.mode]||'대화')}</small><div class="b">${esc(t.title)} <span style="font-weight:600;font-size:14px;color:var(--soft)">${esc(t.ko)}</span></div>${t.mission?`<div class="w">🎯 ${esc(t.mission)}</div>`:''}<div class="w" style="margin-top:4px">${(t.words||[]).map(w=>`<button class="sbtn wd" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
- c.addEventListener('click',e=>{const b=e.target.closest('.wd');if(b)speak(b.dataset.w,{replay:true,slow:true,caption:false})});
+ c.addEventListener('click',e=>{const b=e.target.closest('.wd');if(b)speak(b.dataset.w,{replay:true,caption:false})});
  const box=$('#tips');if(box.querySelector('.empty'))box.innerHTML='';box.prepend(c);
  popup(`<small style="color:#2f8a2f">오늘의 수업 · ${esc(MODE_KO[t.mode]||'대화')}</small><div><b>${esc(t.title)}</b> · ${esc(t.ko)}</div>${t.mission?`<div style="font-size:14px;color:#5d6170">🎯 ${esc(t.mission)}</div>`:''}`);
 }
@@ -1666,10 +1674,10 @@ function drillCard(){
  <div class="dr-ko hide" id="drKo">${esc(e.ko||'(뜻이 저장되지 않은 단어예요. 들어 보고 따라 말해 봐요)')}</div>
  <div><button class="sbtn" id="drListen"><svg class="i"><use href="#i-vol"/></svg>듣기</button>${sttKind()?`<button class="sbtn pri" id="drSay"><svg class="i"><use href="#i-mic"/></svg>말해 보기</button>`:''}<button class="sbtn" id="drShow">뜻 보기</button></div><div class="res"></div></div>`;
  $('#drAct').classList.remove('hide');
- $('#drListen').onclick=()=>speak(w,{replay:true,slow:true,caption:false});
+ $('#drListen').onclick=()=>speak(w,{replay:true,caption:false});
  $('#drShow').onclick=()=>$('#drKo').classList.toggle('hide');
  const sb=$('#drSay');if(sb)sb.onclick=()=>{getCtx();startPractice(w,box.querySelector('.dr-card'),sb)};
- setTimeout(()=>speak(w,{replay:true,slow:true,caption:false}),250);
+ setTimeout(()=>speak(w,{replay:true,caption:false}),250);
 }
 function drillAnswer(ok){
  if(!DR)return;const mem=getMem(DR.p);bumpWord(mem,DR.list[DR.i],ok,Date.now(),'test');putMem(DR.p,mem);
@@ -1818,7 +1826,7 @@ function gameCard(){
  }
  $('#gSay').onclick=()=>say(GM.kind==='build'?GM.items[GM.i]:GM.items[GM.i].w);
 }
-function say(t){try{speak(t,{replay:true,slow:!/\s/.test(String(t).trim()),caption:false})}catch(e){}}
+function say(t){try{speak(t,{replay:true,slow:false,caption:false})}catch(e){}}
 function gameNext(ok,w,sent){
  if(ok){GM.ok++;GM.combo++;GM.best=Math.max(GM.best,GM.combo)}else GM.combo=0;
  if(!sent){const mem=getMem(GM.p);if(mem.words[w]){bumpWord(mem,w,ok,Date.now(),'test');putMem(GM.p,mem)}}
@@ -2283,7 +2291,7 @@ function rtSpeak(text,rate){
    ws.handlers.add(h);
    ws.send(JSON.stringify({type:'response.create',response:{conversation:'none',output_modalities:['audio'],
     audio:{output:{voice:set.oVoice||'marin',format:{type:'audio/pcm',rate:24000}}},
-    instructions:`You are a text-to-speech voice. Read the user's text aloud EXACTLY as written, word for word, then stop. Do not add, answer, translate or comment. Natural General American accent, warm and ${kid?'cheerful, like a friendly teacher talking with a child':'friendly, like a supportive coach'}.${rate<0.95?' Speak a little slowly and clearly.':rate>1.05?' Speak a little briskly.':''}`,
+    instructions:`You are a text-to-speech voice. Read the user's text aloud EXACTLY as written, word for word, then stop. Do not add, answer, translate or comment. Natural General American accent, warm and ${kid?'cheerful, like a friendly teacher talking with a child':'friendly, like a supportive coach'}.${rate<0.75?' Speak a little slowly and clearly.':rate>1.05?' Speak a little briskly.':''}`,
     input:[{type:'message',role:'user',content:[{type:'input_text',text}]}]}}));
   });
  };
@@ -2376,7 +2384,7 @@ async function koHelpLLM(text,prov){
 The learner (${kid?`Korean child, ${P.grade}`:'Korean adult'}, level ${lv}/5) pressed the "help in Korean" button and said in Korean: "${text}"
 Act as a warm bilingual (Korean-English) teacher. Work out what they want to say in this conversation and give ONE natural English sentence they can say right now (level-appropriate, max ${kid&&lv<=2?8:14} words, answering the tutor if that fits).
 Return ONLY JSON: {"ko_lead":"다정하고 짧은 한국어 한 문장 (무슨 뜻인지 알아챘다는 말, 예: \\"아, 떡볶이를 좋아한다는 거구나!\\")","en":"the English sentence","ko_meaning":"en의 자연스러운 한국어 뜻","focus":"the key English word or phrase","focus_ko":"focus의 한국어 뜻"}`;
- const raw=await withTimeout(PROV[prov]('You are a warm bilingual Korean-English teacher for kids and adults. Reply with JSON only.',[{role:'user',content:ask}]),12000);
+ const raw=await withTimeout(PROV[prov]('You are a warm bilingual Korean-English teacher for kids and adults. Reply with JSON only.',[{role:'user',content:ask}]),15000);
  const j=parseJSON(raw);if(!j||!j.en||/[가-힣]/.test(j.en))throw new Error('bad help');
  return{lead:String(j.ko_lead||'').slice(0,80),en:String(j.en).slice(0,160),meaning:String(j.ko_meaning||'').slice(0,120),focus:String(j.focus||'').slice(0,40),focusKo:String(j.focus_ko||'').slice(0,40)};
 }
@@ -2401,7 +2409,7 @@ handleUser=async function(text,conf){
  if(S.speaking)stopSpeech();
  S.busy=true;setStatus('think','선생님이 도와줄 말을 찾는 중…');renderControls();
  let h;
- try{h=await koHelpLLM(text,prov)}catch(e){h=null}
+ S.fastLLM=true;try{h=await koHelpLLM(text,prov)}catch(e){h=null}finally{S.fastLLM=false}
  S.busy=false;
  if(!S.inCall)return;
  if(!h)return _handleUser3(text,conf);
@@ -2607,7 +2615,7 @@ function showInterim(text){
 let popId;
 function popup(html){const pop=$('#tipPop');pop.innerHTML=html;pop.classList.add('show');clearTimeout(popId);popId=setTimeout(()=>pop.classList.remove('show'),6000)}
 function cardButtons(c,target){
- const l=document.createElement('button');l.className='sbtn';l.innerHTML='<svg class="i"><use href="#i-vol"/></svg>들어보기';l.addEventListener('click',()=>speak(target,{replay:true,slow:true}));c.append(l);
+ const l=document.createElement('button');l.className='sbtn';l.innerHTML='<svg class="i"><use href="#i-vol"/></svg>들어보기';l.addEventListener('click',()=>speak(target,{replay:true}));c.append(l);
  if(sttKind()){const p=document.createElement('button');p.className='sbtn pri';p.innerHTML='<svg class="i"><use href="#i-mic"/></svg>따라 말하기';p.addEventListener('click',()=>startPractice(target,c,p));c.append(p)}
  const r=document.createElement('div');r.className='res';c.append(r);
 }
@@ -2707,8 +2715,8 @@ async function oaiTTS(text,rate,slow){
  const k=[set.oVoice,rate,slow?1:0,text].join('|');if(ttsCache.has(k))return ttsCache.get(k);
  const P=PROFILES[S.profile],kid=P.kind==='kid';
  const res=await fetch('https://api.openai.com/v1/audio/speech',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key('openai')},
-  body:JSON.stringify({model:set.oTtsModel||'gpt-4o-mini-tts',voice:set.oVoice||'marin',input:text,response_format:'wav',speed:rate,
-   instructions:`If the text is Korean, read it in natural, fluent standard Korean with the same warm voice; read English with this style. Accent: natural General American English, like a real person from the United States, not a narrator. Voice: a warm, cheerful ${kid?'elementary school teacher on a friendly call with a '+P.age+'-year-old child':'English coach talking with a nervous adult learner'}. Tone: relaxed, playful and smiley, like chatting with a friend, not reading a script; light laughter in the voice when something is funny. Intonation: natural and expressive, rising on questions, with natural little pauses. Pronunciation: clear, crisp. Pace: ${slow?'slow and very clear, as a model for the learner to repeat':(level()<=2?'slow and clear, with small pauses between phrases':'relaxed and natural, slightly slower than normal adult speech')}.`})});
+  body:JSON.stringify({model:set.oTtsModel||'gpt-4o-mini-tts',voice:set.oVoice||'marin',input:text,response_format:'wav',speed:Math.max(.85,Math.min(1.15,1+((+rate||1)-1)*.5)),
+   instructions:`If the text is Korean, read it in natural, fluent standard Korean with the same warm voice; read English with this style. Accent: natural General American English, like a real person from the United States, not a narrator. Voice: a warm, cheerful ${kid?'elementary school teacher on a friendly call with a '+P.age+'-year-old child':'English coach talking with a nervous adult learner'}. Tone: relaxed, playful and smiley, like chatting with a friend, not reading a script; light laughter in the voice when something is funny. Intonation: natural and expressive, rising on questions, with natural little pauses. Pronunciation: clear, crisp. Pace: ${slow?'a little slower than normal and very clear, as a model to repeat (never drawn out)':'natural conversational pace, steady from start to end; do not slow down or stretch words'}.`})});
  if(!res.ok)throw new Error('OpenAI TTS '+res.status);
  const blob=await res.blob();const url=URL.createObjectURL(blob);
  const v={url,env:null};computeEnv(blob).then(e=>v.env=e);
@@ -2754,7 +2762,7 @@ function showCap(text){AV.kw=null;const c=$('#cap');c.classList.remove('me');c.t
 function capMe(text){const c=$('#cap');if(!text){if(c.classList.contains('me'))c.classList.remove('show');return}c.classList.add('me');c.textContent=text;c.classList.add('show');clearTimeout(capId)}
 function hideCap(ms){clearTimeout(capId);capId=setTimeout(()=>$('#cap').classList.remove('show'),ms||1500)}
 const cleanT=t=>t.replace(/~/g,'something').replace(/_{2,}/g,'...').replace(/[가-힣]+/g,'');
-const qRate=q=>(set.rates[S.profile]||1)*(q.o.slow?.85:q.o.replay?.95:1);
+const qRate=q=>(set.rates[S.profile]||1)*(q.o.slow?.88:1);
 function afterTutor(){if(S.inCall&&!S.busy){setStatus(sess&&sess.done?'끝인사를 했어요. 종료 버튼으로 통화를 마쳐요.':'wait');if(set.autoListen&&!S.muted&&sttKind()&&sttKind()!=='dict'&&!(sess&&sess.done)&&!document.hidden)startListen()}}
 function newQueue(o={}){
  if(S.listening)stopListen(true);
@@ -3051,7 +3059,7 @@ async function handleUser(text,conf){
  if(ko.length)sess.koHelp=(sess.koHelp||0)+1;
  if(ko.length)note+=(note?'; ':'')+`the learner used Korean (${ko.map(x=>'"'+x+'"').join(', ')}) because they don't know the English. Warmly teach the English word or phrase (no Hangul in your reply), then ask them to say the whole idea again in English. Fill "tip": original = their words, better = a full natural English sentence of what they meant, focus = the English word or phrase, why_ko = "${ko[0]} = (English)" plus a very short tip`;
  try{res=prov==='builtin'?builtinReply(sess,text,ctx):await llmTurn(sess,text,prov,note,io)}
- catch(e){res=builtinReply(sess,text,ctx);gotChunk=false;if(prov!=='builtin'){sess.msgs.push({role:'assistant',content:res.reply});toast('AI 응답이 늦어서 기본 엔진으로 이어갈게요.')}}
+ catch(e){gotChunk=false;if(prov!=='builtin'){res={reply:PROFILES[sess.profile].kind==='kid'?'Oops, I missed that. Can you say it one more time?':'Sorry, the line was a bit slow and I missed that. Could you say it one more time?',hints:S.hintList&&S.hintList.length?S.hintList:undefined};sess.msgs.push({role:'assistant',content:res.reply});toast('AI 응답이 늦었어요. 한 번 더 말해 주세요.')}else res=builtinReply(sess,text,ctx)}
  S.busy=false;if(!S.inCall)return;
  if(!gotChunk){showCap(res.reply);splitSentences(res.reply).forEach(x=>q.push(x))}else showCap(res.reply);
  let tip=res.tip;if(!tip&&prov!=='builtin'&&!ctx.repeated&&!ko.length)tip=ruleTip(text,sess);
@@ -3249,11 +3257,11 @@ $('#lvSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 $('#hintBox').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const list=JSON.parse($('#hintBox').dataset.list||'[]'),h=list[+b.dataset.i];if(!h)return;
  if(b.classList.contains('put')){S.kbd=true;renderControls();const inp=$('#typeIn');inp.value=h.en;inp.focus();const i=h.en.indexOf('___');if(i>=0)inp.setSelectionRange(i,i+3)}
- else speak(h.en,{replay:true,slow:true,caption:false});
+ else speak(h.en,{replay:true,caption:false});
 });
 $('#saveBtn').addEventListener('click',()=>saveSession(true));
 $('#repClose').addEventListener('click',()=>$('#repModal').classList.remove('open'));
-$('#repModal').addEventListener('click',e=>{if(e.target.id==='repModal')$('#repModal').classList.remove('open');const b=e.target.closest('[data-say]');if(b){const l=JSON.parse($('#repBody').dataset.rw||'[]');speak(l[+b.dataset.say]||'',{replay:true,slow:true,caption:false})}});
+$('#repModal').addEventListener('click',e=>{if(e.target.id==='repModal')$('#repModal').classList.remove('open');const b=e.target.closest('[data-say]');if(b){const l=JSON.parse($('#repBody').dataset.rw||'[]');speak(l[+b.dataset.say]||'',{replay:true,caption:false})}});
 $('#repDrill').addEventListener('click',()=>openDrill());
 $('#progBox').addEventListener('click',e=>{if(e.target.closest('#progDrill'))openDrill()});
 $('#drClose').addEventListener('click',()=>{$('#drillModal').classList.remove('open');DR=null;stopSpeech();renderProgress()});
@@ -3336,7 +3344,7 @@ $('#statBtn').addEventListener('click',()=>openStats());
 $('#stClose').addEventListener('click',()=>{$('#statModal').classList.remove('open');stopSpeech()});
 $('#statModal').addEventListener('click',e=>{if(e.target.id==='statModal'){$('#statModal').classList.remove('open');return}
  const d=e.target.closest('[data-drill]');if(d){openDrill(JSON.parse(d.dataset.drill));return}
- const s=e.target.closest('[data-sayw]');if(s){speak(s.dataset.sayw,{replay:true,slow:true,caption:false});return}
+ const s=e.target.closest('[data-sayw]');if(s){speak(s.dataset.sayw,{replay:true,caption:false});return}
  const g=e.target.closest('[data-go]');if(g){$('#statModal').classList.remove('open');const k=g.dataset.go;if(k==='shadow'||k==='pick'||k==='spell'||k==='build'){openGames();startGame(k)}else if(k==='mission'){openMissions()}else if(k==='lt')openLevelTest();return}
  const sp=e.target.closest('[data-sp]');if(sp){$('#statModal').dataset.sp=sp.dataset.sp;renderStats()}});
 /* keep the two OpenAI key fields (AI engine tab, voice tab) in sync so a new key is never overwritten by the old one */
@@ -3408,6 +3416,13 @@ $('#setModal').addEventListener('click',e=>{if(e.target.id==='setModal'){readLea
 /* v4.3.0: device (browser) voices on iOS sound much slower than the number says. Soften the rate so 0.8 is not a crawl. */
 const bRate=r=>Math.max(.8,Math.min(1.15,1+((+r||1)-1)*.45));
 const _browserSpeak=browserSpeak;browserSpeak=function(t,r,b,f){return _browserSpeak(t,bRate(r),b,f)};
+
+/* v4.3.3: chat-model picker (OpenAI). The chosen model goes first; others stay as backup so a bad pick never breaks the call. */
+function syncModelSel(){const sel=$('#apiModelSel'),inp=$('#apiModel');if(!sel||!inp)return;const isO=curProv()==='openai';sel.style.display=isO?'':'none';
+ const v=inp.value.trim(),known=[...sel.options].some(o=>o.value===v&&v!=='custom');sel.value=known?v:(v?'custom':'');inp.style.display=!isO||sel.value==='custom'?'':'none'}
+$('#apiModelSel').addEventListener('change',()=>{const sel=$('#apiModelSel'),inp=$('#apiModel');if(sel.value!=='custom'){inp.value=sel.value;inp.style.display='none'}else{inp.style.display='';inp.value='';inp.focus()}});
+document.addEventListener('click',()=>setTimeout(syncModelSel,0),true);setTimeout(syncModelSel,0);
+const _rkb=renderKeyBox;renderKeyBox=function(){_rkb();syncModelSel()};
 /* ================= claude.ai capabilities ================= */
 if(IN_ART){
  window.claude.use('dictation').then(d=>{CAP.dictation=d;if(d)wireDictation(d);renderControls()}).catch(()=>{});
